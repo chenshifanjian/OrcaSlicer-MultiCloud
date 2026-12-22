@@ -1,0 +1,23 @@
+# OrcaSlicer MultiCloud · P0
+
+团队目标：保留拓竹、闪铸 AD5X、快造 U1 的官方云和手机 App。这里是 Linux x86-64 独立验证工具，不是可登录的发行版。上游基线 fa21be18c6b6970599be332819992f654b23bb64。AGPL-3.0，见 ../LICENSE.txt。
+
+## 复现
+仅用可信原厂组件，需 Arch Linux、Python 3、bubblewrap、G++。三个参数均为绝对路径。FF 指向解包的 Flash Studio 1.7.9 根目录；SRC 指向 [原厂 1.7.9](https://github.com/FlashForge/Orca-Flashforge/tree/70f2359ba8b4bc8ff9e54818a4bb1d05e56e7856/src/slic3r/GUI/FlashForge) 的 FlashNetwork.h、FlashNetworkIntfc.h、FlashNetworkIntfc.cpp 所在目录；SM 指向 Snapmaker Orca 解包目录。不要使用 FlashForge 默认分支（要求 3.0.0）。
+
+```bash
+cd multicloud
+python3 -B -m unittest
+bash check.sh flash "$FF/bin"
+TMPDIR="${TMPDIR:-$HOME/.cache}" bash init.sh "$SRC" "$FF"
+bash check.sh snap "$SM/resources"
+```
+
+脚本在独立网络和临时 HOME 中运行厂商组件，不挂载个人配置；编译器在沙箱外执行。exports.txt 取自上述标签 FlashNetworkIntfc.cpp 的 INIT_FUNC_PTR 第二参数。实测 3.4.0、119 个符号全部解析、FLASH_INIT_OK。快造 CLI 1.11.2 启动并通过本机 /api/health（ipc_server、web_server、回环地址），参考 [GatewayProtocol](https://github.com/Snapmaker/OrcaSlicer/blob/4e2cec3ab81a332c18b27d05e69ddbc63438189a/src/slic3r/Utils/GatewayProtocol.cpp)。没有向打印机发指令。
+
+## 验收进度
+- [x] 两个外部组件的离线启动与检查；不打包厂商库、DAT、账号或设备数据。
+- [ ] 确认第三方接入及再分发条款。源码许可不等于二进制或服务授权。
+- [ ] 单独授权，获取本人绑定的设备和在线状态；退出单一品牌不影响其他账号。
+- [ ] 验证多人权限与手机共存。跨网发送经人工确认的测试任务，电脑关机，另一成员手机检查任务、清台后重打。分别记录各品牌结果；不以局域网代替。
+- [ ] 合入账号与设备页，回归拓竹，发布 Windows/Linux 构建。
