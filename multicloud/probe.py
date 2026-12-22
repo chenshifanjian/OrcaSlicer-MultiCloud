@@ -89,19 +89,22 @@ def snap(resources='/vendor', on_ready=None):
         if not number:
             return {'error':'no valid port'}
         for _ in range(20):
+            ready = False
             conn = http.client.HTTPConnection('127.0.0.1', number, timeout=.5)
             try:
                 conn.request('GET','/api/health')
                 response = conn.getresponse()
                 body = json.loads(response.read(65536))
-                if response.status == 200 and healthy(body, number):
-                    if on_ready:
-                        return on_ready(number, body['server_url'])
-                    return dict(healthy=True, version=body.get('cli_version'), pages=sorted(body['server_url']))
+                ready = response.status == 200 and healthy(body, number)
             except (OSError, ValueError, http.client.HTTPException):
                 pass
             finally:
                 conn.close()
+            # Retry only health checks, never a user-facing authorization window.
+            if ready:
+                if on_ready:
+                    return on_ready(number, body['server_url'])
+                return dict(healthy=True, version=body.get('cli_version'), pages=sorted(body['server_url']))
             time.sleep(.15)
         return dict(healthy=False)
     finally:
