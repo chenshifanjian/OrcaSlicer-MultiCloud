@@ -60,7 +60,19 @@ def show_snap(number, routes):
     return {'opened':True}
 
 
-def open_snap():
+def publish_routes(number, routes):
+    # No UI or account data in this channel. EOF means the native pane is gone.
+    urls = pages(number, routes)
+    for key in ('device_control','home_page'):
+        value = urls[key]
+        if any(ord(c)<32 for c in value) or len(value)>2048:
+            raise ValueError('Invalid page')
+        print(value, flush=True)
+    sys.stdin.buffer.read(1)
+    return {'opened': True}
+
+
+def open_snap(display=show_snap):
     image = HOME/'AppImages/snapmaker_orca.appimage'
     with tempfile.TemporaryDirectory(prefix='mc-snap-') as tmp:
         folder = Path(tmp)/'vendor'
@@ -78,7 +90,7 @@ def open_snap():
                               XDG_CACHE_HOME=str(private/'cache'),XDG_DATA_HOME=str(private/'data'))
             def ready(number,routes):
                 os.environ.update(prior)
-                return show_snap(number,routes)
+                return display(number,routes)
             result = snap(str(folder/'resources'),ready)
         finally:
             os.environ.clear()
@@ -120,9 +132,21 @@ def main(brand):
 if __name__ == '__main__':
     os.umask(0o077)
     try:
+        if sys.argv[1:] == ['--embedded']:
+            cfg = json.loads((DATA/'OrcaSlicer.conf').read_text(encoding='utf8'))
+            app = cfg['app']
+            if (app.get('stealth_mode') is not False or cfg.get('firstguide',{}).get('finish') is not True
+                    or 'snapmaker' not in app.get('cloud_providers','').split(';')):
+                sys.exit(2)
+            with (DATA/'snapmaker.lock').open('a') as lock:
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                open_snap(publish_routes)
+            sys.exit(0)
         sys.exit(main(sys.argv[1]))
     except BlockingIOError:
+        if '--embedded' in sys.argv: sys.exit(3)
         alert('该服务窗口已打开。')
     except Exception:
+        if '--embedded' in sys.argv: sys.exit(4)
         alert('无法打开云服务。请核对本机组件、安装版本与配置。')
         sys.exit(1)

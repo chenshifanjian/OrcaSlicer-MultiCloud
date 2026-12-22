@@ -17,4 +17,12 @@ if __name__ == '__main__':
             for name in ('Flashforge','Snapmaker'):
                 assert page.locator('#'+name+'Cloud').is_visible() == (name.lower() in active)
         print('Normal navigation; no cards; both provider switches independent')
+        page.evaluate("HandleStudio({command:'cloud_providers_info',data:{providers:['orca','snapmaker']}});window.sent=[];window.SendWXMessage=s=>sent.push(JSON.parse(s).command);true")
+        page.locator('#SnapmakerCloud').click(timeout=1500)
+        assert page.evaluate("sent.pop()") == 'multicloud_snap_devices'
+        page.evaluate('SetSnapMode(true)')
+        assert page.locator('body.cloud-mode #SnapmakerCloud[aria-pressed=true]').is_visible()
+        page.locator('[menu=recent]').first.click(timeout=1500)
+        assert page.evaluate("sent.includes('homepage_close_cloud') && !m_CloudMode")
+        print('Snapmaker devices open in home layout; Recent restores navigation')
         browser.close()

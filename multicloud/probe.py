@@ -89,6 +89,7 @@ def snap(resources='/vendor', on_ready=None):
         if not number:
             return {'error':'no valid port'}
         for _ in range(20):
+            body = {}
             ready = False
             conn = http.client.HTTPConnection('127.0.0.1', number, timeout=.5)
             try:

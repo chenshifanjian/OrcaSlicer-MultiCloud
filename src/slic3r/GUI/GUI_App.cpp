@@ -5681,8 +5681,21 @@ std::string GUI_App::handle_web_request(std::string cmd)
         boost::optional<std::string> command = root.get_optional<std::string>("command");
         if (command.has_value()) {
             std::string command_str = command.value();
-            if (command_str == "multicloud_snapmaker" || command_str == "multicloud_flashforge") {
-                const std::string brand = command_str == "multicloud_snapmaker" ? "snapmaker" : "flashforge";
+            if (command_str == "multicloud_snap_devices" || command_str == "multicloud_snap_account") {
+                CallAfter([this, devices = command_str == "multicloud_snap_devices"] {
+                    if (app_config->get_stealth_mode() || !app_config->has_cloud_provider("snapmaker")) return;
+#ifdef __linux__
+                    if (auto* home = WebViewPanel::if_built()) {
+                        home->open_snap(devices);
+                        return;
+                    }
+#endif
+                    wxMessageBox(_L("Cloud panel unavailable"), "MultiCloud", wxOK | wxICON_INFORMATION, mainframe);
+                });
+                return "";
+            }
+            if (command_str == "multicloud_flashforge") {
+                const std::string brand = "flashforge";
                 CallAfter([this, brand] {
                     if (app_config->get_stealth_mode() || !app_config->has_cloud_provider(brand)) return;
 #ifdef __linux__

@@ -129,7 +129,7 @@ function HandleStudio( pVal )
     var providers = (pVal["data"] && pVal["data"]["providers"]) || [];
 
     $("#FlashforgeCloud").toggle(providers.indexOf("flashforge") >= 0);
-    $("#SnapmakerCloud").toggle(providers.indexOf("snapmaker") >= 0);
+    $("#SnapmakerCloud,#SnapmakerAccount").toggle(providers.indexOf("snapmaker") >= 0);
     if (providers.indexOf("bbl") >= 0) {
       $("#BambuCloudSection").show();
     } else {
@@ -171,6 +171,7 @@ var m_CloudMode=false;
 
 function SetCloudMode( bOn )
 {
+    $("#SnapmakerCloud,#SnapmakerAccount").attr("aria-pressed","false");
 	if( m_CloudMode==bOn )
 		return;
 
@@ -182,6 +183,13 @@ function SetCloudMode( bOn )
 		$(".BtnItem").removeClass("BtnItemSelected");
 		$(".BtnItem[menu='orca_cloud']").addClass("BtnItemSelected");
 	}
+}
+
+function SetSnapMode(devices) {
+    SetCloudMode(true);
+    $(".BtnItem").removeClass("BtnItemSelected");
+    $("#SnapmakerCloud").attr("aria-pressed",String(devices));
+    $("#SnapmakerAccount").attr("aria-pressed",String(!devices));
 }
 
 function GotoCloud()

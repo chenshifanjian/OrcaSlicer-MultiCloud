@@ -1,4 +1,8 @@
 #include "WebViewDialog.hpp"
+#ifdef __linux__
+#include "SnapPane.hpp"
+#include <wx/stdpaths.h>
+#endif
 
 #include "CloudProvider.hpp"
 #include "I18N.hpp"
@@ -543,8 +547,36 @@ void WebViewPanel::cloud_signed_out(const wxString& signout_url)
     }
 }
 
+#ifdef __linux__
+void WebViewPanel::open_snap(bool devices)
+{
+    if (!m_snap) {
+        const auto path = wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetPath() + "/../multicloud/cloud_panel.py";
+        m_snap = new ::SnapPane(this, path, [] {
+            auto* cfg = wxGetApp().app_config;
+            return cfg && !cfg->get_stealth_mode() && cfg->has_cloud_provider("snapmaker");
+        }, [this] {
+            if (!m_snap->IsShown()) return;
+            m_snap->Hide();
+            apply_cloud_layout(false);
+            RunScript("GotoMenu('recent')");
+        });
+        m_content_sizer->Add(m_snap, 1, wxEXPAND);
+    }
+    if (m_cloud_browser) m_cloud_browser->Hide();
+    m_snap_devices = devices;
+    m_snap->Show();
+    apply_cloud_layout(true);
+    RunScript(devices ? "SetSnapMode(true)" : "SetSnapMode(false)");
+    m_snap->Open(devices);
+}
+#endif
+
 void WebViewPanel::set_cloud_mode(bool on, const wxString& url, const wxString& page_url)
 {
+#ifdef __linux__
+    if (m_snap) m_snap->Hide();
+#endif
     if (on) {
         // load_cloud_url records the origin from whatever it loads, including the plain cloud
         // fallback used when `url` is empty.
@@ -599,6 +631,9 @@ void WebViewPanel::reset_browser()
         m_cloud_seed_url.clear();
     }
 
+#ifdef __linux__
+    if (m_snap && m_snap->IsShown()) { apply_cloud_layout(true); return; }
+#endif
     apply_cloud_layout(cloud_on);
 }
 
@@ -1017,6 +1052,10 @@ void WebViewPanel::OnDocumentLoaded(wxWebViewEvent& evt)
     // A reloaded homepage loses its cloud-mode class; restore it if the pane is open.
     if (m_cloud_browser && m_cloud_browser->IsShown())
         RunScript("SetCloudMode(true)");
+#ifdef __linux__
+    if (m_snap && m_snap->IsShown())
+        RunScript(m_snap_devices ? "SetSnapMode(true)" : "SetSnapMode(false)");
+#endif
     UpdateState();
     SendCloudProvidersInfo();
 }

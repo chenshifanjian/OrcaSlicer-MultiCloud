@@ -35,6 +35,8 @@
 #include "Lazy.hpp"
 
 
+class SnapPane;
+
 namespace Slic3r {
 
 class NetworkAgent;
@@ -47,6 +49,9 @@ class WebViewPanel : public wxPanel, public LazyInstance<WebViewPanel>
 public:
     WebViewPanel(wxWindow *parent);
     virtual ~WebViewPanel();
+#ifdef __linux__
+    void open_snap(bool devices);
+#endif
 
     void load_url(wxString& url);
 
@@ -160,6 +165,10 @@ private:
 
     wxWebView* m_browser;
     wxWebView* m_cloud_browser{nullptr};
+#ifdef __linux__
+    ::SnapPane* m_snap{nullptr};
+    bool m_snap_devices{true};
+#endif
     wxBoxSizer* m_content_sizer{nullptr};
     wxString m_home_url;
     bool m_reset_on_show{false};
