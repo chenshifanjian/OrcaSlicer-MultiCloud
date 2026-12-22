@@ -19,6 +19,10 @@ bash check.sh snap "$SM/resources"
 
 从本目录运行 `bash check.sh flash "$FF/bin"`，需保留原厂相邻 resources/data/FLASHNETWORK9.DAT。输出 initialized=true 才算 SDK 初始化成功。快造可直接 `bash check.sh snap-image /绝对路径/Snapmaker.AppImage`（只使用可信官方文件；依赖 squashfs-tools，读取偏移时在宿主运行 AppImage runtime）。临时提取 CLI 和 web/flutter_web，结束后清理。只提取 CLI 的实测结果为健康检查失败。healthy=true 不代表已经登录。C++ 初始化示例保留用于交叉验证。
 
+## Windows / Linux x64 安装目录预检
+
+`python preflight.py "闪铸安装根目录" "快造安装根目录"`（Windows 可用 `py -3` 替换 `python`，Linux 使用解包目录）。仅检查原厂 SDK、配置和 Gateway、网页入口文件是否存在且非空，不读账号，不证明云可用。退出码 0 表示文件齐全，1 表示缺件。Windows 路径按官方源码推定，待原生实测。
+
 ## 验收进度
 - [x] 两个外部组件的离线启动与检查；不打包厂商库、DAT、账号或设备数据。
 - [ ] 确认第三方接入及再分发条款。源码许可不等于二进制或服务授权。
