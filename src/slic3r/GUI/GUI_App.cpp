@@ -5681,6 +5681,21 @@ std::string GUI_App::handle_web_request(std::string cmd)
         boost::optional<std::string> command = root.get_optional<std::string>("command");
         if (command.has_value()) {
             std::string command_str = command.value();
+            if (command_str == "multicloud_snapmaker" || command_str == "multicloud_flashforge") {
+                const std::string brand = command_str == "multicloud_snapmaker" ? "snapmaker" : "flashforge";
+                CallAfter([this, brand] {
+                    if (app_config->get_stealth_mode() || !app_config->has_cloud_provider(brand)) return;
+#ifdef __linux__
+                    const wxString panel = wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetPath()
+                        + "/../multicloud/cloud_panel.py";
+                    const wxString provider = wxString::FromUTF8(brand.c_str());
+                    const wchar_t* args[] = {L"/usr/bin/python3", L"-IB", panel.wc_str(), provider.wc_str(), nullptr};
+                    if (wxFileExists(panel) && wxExecute(args, wxEXEC_ASYNC) > 0) return;
+#endif
+                    wxMessageBox(_L("Cloud panel unavailable"), "MultiCloud", wxOK | wxICON_INFORMATION, mainframe);
+                });
+                return "";
+            }
             static const std::unordered_set<std::string> stealth_blocked_info_commands = {
                 "get_login_info",
                 "get_orca_login_info",

@@ -40,6 +40,7 @@ def flash():
         lib.fnet_getVersion.argtypes = []
         version = (lib.fnet_getVersion() or b'').decode('ascii')
     matched = compatible(version, missing) and len(names) == 119
+    host = None
     initialized = False
     if matched:
         class LogSettings(ctypes.Structure):
@@ -52,14 +53,20 @@ def flash():
         lib.fnet_uninitlize.restype = None
         initialized = lib.fnet_initlize(b'/settings.dat', ctypes.byref(settings)) == 0
         if initialized:
-            lib.fnet_uninitlize()
+            try:
+                from urllib.parse import urlsplit
+                lib.fnet_getHomePageUrl.argtypes = []
+                lib.fnet_getHomePageUrl.restype = ctypes.c_char_p
+                host = urlsplit((lib.fnet_getHomePageUrl() or b'').decode()).hostname
+            finally:
+                lib.fnet_uninitlize()
     return dict(version=version, checked=len(names), missing=missing,
-                matches_source=matched, initialized=initialized)
+                matches_source=matched, initialized=initialized, home_host=host if initialized else None)
 
 
-def snap():
-    proc = subprocess.Popen(['/vendor/snapmaker_control_linux_x64', '--locale=zh_CN', '--orca'],
-                            cwd='/vendor', stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+def snap(resources='/vendor', on_ready=None):
+    proc = subprocess.Popen([str(resources)+'/snapmaker_control_linux_x64', '--locale=zh_CN', '--orca'],
+                            cwd=resources, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     try:
         import select
         import os
@@ -88,7 +95,9 @@ def snap():
                 response = conn.getresponse()
                 body = json.loads(response.read(65536))
                 if response.status == 200 and healthy(body, number):
-                    return dict(healthy=True, version=body.get('cli_version'))
+                    if on_ready:
+                        return on_ready(number, body['server_url'])
+                    return dict(healthy=True, version=body.get('cli_version'), pages=sorted(body['server_url']))
             except (OSError, ValueError, http.client.HTTPException):
                 pass
             finally:

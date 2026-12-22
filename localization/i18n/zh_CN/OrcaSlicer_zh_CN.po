@@ -11903,14 +11903,17 @@ msgstr "测试"
 msgid "Cloud Providers"
 msgstr "云服务提供商"
 
+msgid "Cloud panel unavailable"
+msgstr "云服务组件不可用，请检查安装。"
+
 msgid "Enable Flashforge Cloud"
 msgstr "启用 Flashforge Cloud（闪铸）"
 
 msgid "Enable Snapmaker Cloud"
 msgstr "启用 Snapmaker Cloud（快造）"
 
-msgid "Saves this provider preference only. Cloud login and transfers are not yet available."
-msgstr "当前仅保存该品牌的开关设置，尚未接入云登录和文件传输。"
+msgid "Open the cloud panel for this brand. File transfer is not available yet."
+msgstr "在首页显示该品牌的云服务入口。文件传输尚未接入。"
 
 msgid "Enable Bambu Cloud"
 msgstr "启用 Bambu Cloud"

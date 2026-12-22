@@ -128,6 +128,8 @@ function HandleStudio( pVal )
   } else if (strCmd == "cloud_providers_info") {
     var providers = (pVal["data"] && pVal["data"]["providers"]) || [];
 
+    $("#FlashforgeCloud").toggle(providers.indexOf("flashforge") >= 0);
+    $("#SnapmakerCloud").toggle(providers.indexOf("snapmaker") >= 0);
     if (providers.indexOf("bbl") >= 0) {
       $("#BambuCloudSection").show();
     } else {

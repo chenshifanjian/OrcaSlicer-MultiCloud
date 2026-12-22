@@ -12,5 +12,9 @@ if __name__ == '__main__':
         assert page.locator('#BtnArea').is_visible()
         assert page.locator('#multi-cloud, #mc-flash, #mc-snap').count() == 0
         assert '组件就绪' not in page.locator('#LeftBoard').inner_text()
-        print('Normal navigation visible; diagnostic cards absent')
+        for active in ([], ['flashforge'], ['snapmaker'], ['flashforge','snapmaker'], []):
+            page.evaluate("ids => HandleStudio({command:'cloud_providers_info',data:{providers:['orca',...ids]}})",active)
+            for name in ('Flashforge','Snapmaker'):
+                assert page.locator('#'+name+'Cloud').is_visible() == (name.lower() in active)
+        print('Normal navigation; no cards; both provider switches independent')
         browser.close()

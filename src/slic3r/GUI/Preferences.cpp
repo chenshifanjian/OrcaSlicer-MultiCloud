@@ -2448,7 +2448,7 @@ void PreferencesDialog::add_rows_after(wxFlexGridSizer* g_sizer, const Ops::Pref
         g_sizer->Add(create_item_cloud_provider(_L("Enable Bambu Cloud"),
             _L("Allow logging into Bambu Cloud alongside Orca Cloud. When enabled, a Bambu login section appears on the homepage."),
             BBL_CLOUD_PROVIDER, m_bambu_cloud_checkbox));
-        const wxString note = _L("Saves this provider preference only. Cloud login and transfers are not yet available.");
+        const wxString note = _L("Open the cloud panel for this brand. File transfer is not available yet.");
         g_sizer->Add(create_item_cloud_provider(_L("Enable Flashforge Cloud"), note,
             FLASHFORGE_CLOUD_PROVIDER, m_flashforge_cloud_checkbox));
         g_sizer->Add(create_item_cloud_provider(_L("Enable Snapmaker Cloud"), note,
