@@ -36,6 +36,7 @@
 
 
 class SnapPane;
+class FlashPane;
 
 namespace Slic3r {
 
@@ -51,6 +52,7 @@ public:
     virtual ~WebViewPanel();
 #ifdef __linux__
     void open_snap(bool devices);
+    void open_flash(bool devices);
 #endif
 
     void load_url(wxString& url);
@@ -167,7 +169,9 @@ private:
     wxWebView* m_cloud_browser{nullptr};
 #ifdef __linux__
     ::SnapPane* m_snap{nullptr};
+    ::FlashPane* m_flash{nullptr};
     bool m_snap_devices{true};
+    bool m_flash_devices{true};
 #endif
     wxBoxSizer* m_content_sizer{nullptr};
     wxString m_home_url;

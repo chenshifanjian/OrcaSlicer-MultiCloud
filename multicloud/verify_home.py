@@ -15,7 +15,7 @@ if __name__ == '__main__':
         for active in ([], ['flashforge'], ['snapmaker'], ['flashforge','snapmaker'], []):
             page.evaluate("ids => HandleStudio({command:'cloud_providers_info',data:{providers:['orca',...ids]}})",active)
             for name in ('Flashforge','Snapmaker'):
-                assert page.locator('#'+name+'Cloud').is_visible() == (name.lower() in active)
+                assert page.locator('#FlashforgeDevices' if name=='Flashforge' else '#SnapmakerCloud').is_visible() == (name.lower() in active)
         print('Normal navigation; no cards; both provider switches independent')
         page.evaluate("HandleStudio({command:'cloud_providers_info',data:{providers:['orca','snapmaker']}});window.sent=[];window.SendWXMessage=s=>sent.push(JSON.parse(s).command);true")
         page.locator('#SnapmakerCloud').click(timeout=1500)
@@ -25,4 +25,12 @@ if __name__ == '__main__':
         page.locator('[menu=recent]').first.click(timeout=1500)
         assert page.evaluate("sent.includes('homepage_close_cloud') && !m_CloudMode")
         print('Snapmaker devices open in home layout; Recent restores navigation')
+        page.evaluate("HandleStudio({command:'cloud_providers_info',data:{providers:['orca','flashforge']}})")
+        page.locator('#FlashforgeDevices').click(timeout=1500)
+        assert page.evaluate('sent.pop()')=='multicloud_flash_devices'
+        page.evaluate('SetFlashMode(true)')
+        assert page.locator('body.cloud-mode #FlashforgeDevices[aria-pressed=true]').is_visible()
+        page.locator('[menu=recent]').first.click(timeout=1500)
+        assert page.evaluate('!m_CloudMode')
+        print('Flashforge embedded navigation and return passed')
         browser.close()

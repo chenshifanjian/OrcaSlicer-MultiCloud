@@ -128,7 +128,7 @@ function HandleStudio( pVal )
   } else if (strCmd == "cloud_providers_info") {
     var providers = (pVal["data"] && pVal["data"]["providers"]) || [];
 
-    $("#FlashforgeCloud").toggle(providers.indexOf("flashforge") >= 0);
+    $('#FlashforgeDevices,#FlashforgeAccount').toggle(providers.indexOf("flashforge") >= 0);
     $("#SnapmakerCloud,#SnapmakerAccount").toggle(providers.indexOf("snapmaker") >= 0);
     if (providers.indexOf("bbl") >= 0) {
       $("#BambuCloudSection").show();
@@ -171,7 +171,7 @@ var m_CloudMode=false;
 
 function SetCloudMode( bOn )
 {
-    $("#SnapmakerCloud,#SnapmakerAccount").attr("aria-pressed","false");
+    $("#SnapmakerCloud,#SnapmakerAccount,#FlashforgeDevices,#FlashforgeAccount").attr("aria-pressed","false");
 	if( m_CloudMode==bOn )
 		return;
 
@@ -190,6 +190,13 @@ function SetSnapMode(devices) {
     $(".BtnItem").removeClass("BtnItemSelected");
     $("#SnapmakerCloud").attr("aria-pressed",String(devices));
     $("#SnapmakerAccount").attr("aria-pressed",String(!devices));
+}
+
+function SetFlashMode(device) {
+    SetCloudMode(true);
+    $(".BtnItem").removeClass("BtnItemSelected");
+    $("#FlashforgeDevices").attr("aria-pressed",String(device));
+    $("#FlashforgeAccount").attr("aria-pressed",String(!device));
 }
 
 function GotoCloud()

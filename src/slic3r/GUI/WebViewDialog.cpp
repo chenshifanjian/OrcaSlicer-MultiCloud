@@ -1,6 +1,7 @@
 #include "WebViewDialog.hpp"
 #ifdef __linux__
 #include "SnapPane.hpp"
+#include "FlashPane.hpp"
 #include <wx/stdpaths.h>
 #endif
 
@@ -564,11 +565,32 @@ void WebViewPanel::open_snap(bool devices)
         m_content_sizer->Add(m_snap, 1, wxEXPAND);
     }
     if (m_cloud_browser) m_cloud_browser->Hide();
+    if(m_flash)m_flash->Hide();
     m_snap_devices = devices;
     m_snap->Show();
     apply_cloud_layout(true);
     RunScript(devices ? "SetSnapMode(true)" : "SetSnapMode(false)");
     m_snap->Open(devices);
+}
+void WebViewPanel::open_flash(bool devices)
+{
+    if (!m_flash) {
+        const auto dir=wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetPath();
+        const auto lib=wxFileName::GetHomeDir()+"/AppImages/flash-studio-1.7.9/bin/libFlashNetwork.so";
+        const auto dat=wxFileName::GetHomeDir()+"/AppImages/flash-studio-1.7.9/resources/data/FLASHNETWORK9.DAT";
+        m_flash=new ::FlashPane(this,dir+"/../multicloud/flash-cloud",lib,dat,[this]{
+            auto* c=wxGetApp().app_config;
+            return c && !c->get_stealth_mode() && c->has_cloud_provider("flashforge");
+        },[this]{
+            if(!m_flash->IsShown())return;
+            m_flash->Hide();apply_cloud_layout(false);RunScript("GotoMenu('recent')");
+        });
+        m_content_sizer->Add(m_flash,1,wxEXPAND);
+    }
+    if(m_cloud_browser)m_cloud_browser->Hide();
+    if(m_snap)m_snap->Hide();
+    m_flash_devices=devices;m_flash->Show();apply_cloud_layout(true);
+    RunScript(devices?"SetFlashMode(true)":"SetFlashMode(false)");m_flash->Open(devices);
 }
 #endif
 
@@ -576,6 +598,7 @@ void WebViewPanel::set_cloud_mode(bool on, const wxString& url, const wxString& 
 {
 #ifdef __linux__
     if (m_snap) m_snap->Hide();
+    if (m_flash) m_flash->Hide();
 #endif
     if (on) {
         // load_cloud_url records the origin from whatever it loads, including the plain cloud
@@ -632,7 +655,7 @@ void WebViewPanel::reset_browser()
     }
 
 #ifdef __linux__
-    if (m_snap && m_snap->IsShown()) { apply_cloud_layout(true); return; }
+    if ((m_snap && m_snap->IsShown()) || (m_flash && m_flash->IsShown())) { apply_cloud_layout(true); return; }
 #endif
     apply_cloud_layout(cloud_on);
 }
@@ -1055,6 +1078,7 @@ void WebViewPanel::OnDocumentLoaded(wxWebViewEvent& evt)
 #ifdef __linux__
     if (m_snap && m_snap->IsShown())
         RunScript(m_snap_devices ? "SetSnapMode(true)" : "SetSnapMode(false)");
+    if(m_flash && m_flash->IsShown())RunScript(m_flash_devices ? "SetFlashMode(true)" : "SetFlashMode(false)");
 #endif
     UpdateState();
     SendCloudProvidersInfo();

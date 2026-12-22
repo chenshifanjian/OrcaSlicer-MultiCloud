@@ -4,6 +4,19 @@
 #include <string>
 #include <memory>
 #include "FlashNetworkIntfc.h"
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <iostream>
+#include <nlohmann/json.hpp>
+#include <unistd.h>
+
+// flash_cloud_ipc uses inherited stdin/stdout pipes. Secrets never enter files or argv.
+namespace flash_ipc {
+// Matches the vendor non-Windows request headers. Linux acceptance still needs an online test.
+constexpr long long FLASH_APP_ID = 31;
+constexpr long long FLASH_PLAT_ID = 15;
+}
 
 struct Window {
     fnet::FlashNetworkIntfc& sdk;
@@ -91,7 +104,10 @@ static void close_window(GtkWidget*, gpointer data) {
     ui.closed = true;
     if (!ui.working) gtk_main_quit();
 }
+int embedded_flashforge_main(int argc, char **argv);
+
 int main(int argc, char **argv) {
+    if (argc==4 && std::string(argv[3])=="--ipc") return embedded_flashforge_main(argc, argv);
     if (argc!=3) return 2;
     const fnet_log_settings_t logs{g_get_user_cache_dir(),1,FNET_LOG_LEVEL_OFF};
     fnet::FlashNetworkIntfc sdk(argv[1],argv[2],logs);
@@ -120,4 +136,68 @@ int main(int argc, char **argv) {
         g_print("Flash SDK and blank-input guard OK\n"); return 0;
     }
     gtk_main(); return 0;
+}
+
+int embedded_flashforge_main(int argc, char **argv) {
+    using json = nlohmann::json;
+    const fnet_log_settings_t logs{g_get_user_cache_dir(),1,FNET_LOG_LEVEL_OFF};
+    fnet::FlashNetworkIntfc sdk(argv[1], argv[2], logs);
+    if (!sdk.isOk()) return 3;
+    // The wrapper constructor initializes once and its destructor uninitializes.
+    fnet_token_data_t *session = nullptr;
+    gchar *uuid=g_uuid_string_random();
+    const std::string client=std::string("pc_multicloud_")+uuid; g_free(uuid);
+    auto emit=[](const json& reply){std::cout << "MC_FLASH " << reply.dump() << std::endl;};
+    auto clean=[](const char* p){return p && g_utf8_validate(p,-1,nullptr) ? std::string(p).substr(0,512) : std::string();};
+    auto list=[&](json& reply){
+        if(!session){reply["message"]="尚未登录";return;}
+        fnet_wan_dev_info_t* ds=nullptr;int count=0;
+        int rc=sdk.getWanDevList(client.c_str(),session->accessToken,
+            flash_ipc::FLASH_APP_ID,flash_ipc::FLASH_PLAT_ID,&ds,&count,15000);
+        reply["ok"]=rc==0 && count>=0 && count<=1000 && (!count || ds);
+        reply["devices"]=json::array();
+        if(reply["ok"]==true){
+            for(int i=0;i<count;++i)reply["devices"].push_back({{"name",clean(ds[i].name)},{"model",clean(ds[i].model)},{"status",clean(ds[i].status)}});
+            reply["message"]="设备列表已更新";
+        }else reply["message"]="设备列表不可用，代码 "+std::to_string(rc);
+        if(ds)sdk.freeWanDevList(ds,count);
+    };
+    emit({{"event","ready"},{"ok",true}});
+    std::string line;
+    while(std::getline(std::cin,line)){
+        if(line.size()>4096)break;
+        json req=json::parse(line,nullptr,false);
+        if(req.is_discarded() || !req.is_object()) {emit({{"ok",false},{"message","无效请求"}});continue;}
+        json reply={{"ok",false}};
+        try {
+            const auto action=req.value("action",std::string());
+            if(action=="close")break;
+            if(action=="status") {reply["ok"]=true;reply["message"]=session?"已登录":"请在账号页登录";}
+            else if(action=="logout") {if(session){sdk.freeToken(session);session=nullptr;}reply["ok"]=true;reply["message"]="本机会话已清除";reply["devices"]=json::array();}
+            else if(action=="refresh")list(reply);
+            else if(action=="login" || action=="send_sms"){
+                const auto phone=req.value("phone",std::string()),code=req.value("code",std::string());
+                const bool digits=!phone.empty() && phone.size()<=20 && phone.find_first_not_of("+0123456789")==std::string::npos;
+                if(!digits || (action=="login" && (code.empty() || code.size()>12 || code.find_first_not_of("0123456789")!=std::string::npos)))reply["message"]="请输入有效手机号和验证码";
+                else {
+                    char* msg=nullptr;
+                    if(action=="send_sms"){
+                        int rc=sdk.sendSMSCode(phone.c_str(),"zh",&msg,12000);
+                        reply["ok"]=rc==0;reply["message"]=rc==0?"验证码已请求":"验证码请求失败，代码 "+std::to_string(rc);
+                    }else {
+                        fnet_token_data_t* tok=nullptr;
+                        int rc=sdk.getTokenBySMSCode(phone.c_str(),code.c_str(),"zh",&tok,&msg,12000);
+                        if(rc || !tok || !tok->accessToken){if(tok)sdk.freeToken(tok);reply["message"]="登录失败，代码 "+std::to_string(rc);}
+                        else {if(session)sdk.freeToken(session);session=tok;list(reply);}
+                    }
+                    if(msg)sdk.freeString(msg);
+                }
+            }else reply["message"]="未知动作";
+        }catch(const json::exception&){reply["message"]="无效请求字段";}
+        req.clear();line.clear();
+        reply["authenticated"]=session!=nullptr;
+        emit(reply);
+    }
+    if(session)sdk.freeToken(session);
+    return 0;
 }

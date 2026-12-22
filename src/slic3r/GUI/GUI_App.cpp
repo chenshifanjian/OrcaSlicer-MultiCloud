@@ -5694,16 +5694,14 @@ std::string GUI_App::handle_web_request(std::string cmd)
                 });
                 return "";
             }
-            if (command_str == "multicloud_flashforge") {
-                const std::string brand = "flashforge";
-                CallAfter([this, brand] {
-                    if (app_config->get_stealth_mode() || !app_config->has_cloud_provider(brand)) return;
+            if (command_str == "multicloud_flash_devices" || command_str == "multicloud_flash_account") {
+                CallAfter([this, devices = command_str == "multicloud_flash_devices"] {
+                    if (app_config->get_stealth_mode() || !app_config->has_cloud_provider("flashforge")) return;
 #ifdef __linux__
-                    const wxString panel = wxFileName(wxStandardPaths::Get().GetExecutablePath()).GetPath()
-                        + "/../multicloud/cloud_panel.py";
-                    const wxString provider = wxString::FromUTF8(brand.c_str());
-                    const wchar_t* args[] = {L"/usr/bin/python3", L"-IB", panel.wc_str(), provider.wc_str(), nullptr};
-                    if (wxFileExists(panel) && wxExecute(args, wxEXEC_ASYNC) > 0) return;
+                    if (auto* home = WebViewPanel::if_built()) {
+                        home->open_flash(devices);
+                        return;
+                    }
 #endif
                     wxMessageBox(_L("Cloud panel unavailable"), "MultiCloud", wxOK | wxICON_INFORMATION, mainframe);
                 });
