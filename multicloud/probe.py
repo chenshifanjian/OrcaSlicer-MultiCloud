@@ -39,8 +39,22 @@ def flash():
         lib.fnet_getVersion.restype = ctypes.c_char_p
         lib.fnet_getVersion.argtypes = []
         version = (lib.fnet_getVersion() or b'').decode('ascii')
+    matched = compatible(version, missing) and len(names) == 119
+    initialized = False
+    if matched:
+        class LogSettings(ctypes.Structure):
+            _fields_ = [('fileDir', ctypes.c_char_p), ('expireHours', ctypes.c_int),
+                        ('level', ctypes.c_int)]
+        settings = LogSettings(b'/home', 1, 0)
+        lib.fnet_initlize.argtypes = [ctypes.c_char_p, ctypes.POINTER(LogSettings)]
+        lib.fnet_initlize.restype = ctypes.c_int
+        lib.fnet_uninitlize.argtypes = []
+        lib.fnet_uninitlize.restype = None
+        initialized = lib.fnet_initlize(b'/settings.dat', ctypes.byref(settings)) == 0
+        if initialized:
+            lib.fnet_uninitlize()
     return dict(version=version, checked=len(names), missing=missing,
-                matches_source=compatible(version, missing))
+                matches_source=matched, initialized=initialized)
 
 
 def snap():
@@ -94,4 +108,4 @@ if __name__ == '__main__':
     name = sys.argv[1]
     result = {'flash':flash, 'snap':snap}[name]()
     print(json.dumps({name:result}))
-    sys.exit(0 if result.get('healthy') or result.get('matches_source') else 1)
+    sys.exit(0 if result.get('healthy') or result.get('initialized') else 1)

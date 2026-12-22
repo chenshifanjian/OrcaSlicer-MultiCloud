@@ -15,6 +15,10 @@ bash check.sh snap "$SM/resources"
 
 脚本在独立网络和临时 HOME 中运行厂商组件，不挂载个人配置；编译器在沙箱外执行。exports.txt 取自上述标签 FlashNetworkIntfc.cpp 的 INIT_FUNC_PTR 第二参数。实测 3.4.0、119 个符号全部解析、FLASH_INIT_OK。快造 CLI 1.11.2 启动并通过本机 /api/health（ipc_server、web_server、回环地址），参考 [GatewayProtocol](https://github.com/Snapmaker/OrcaSlicer/blob/4e2cec3ab81a332c18b27d05e69ddbc63438189a/src/slic3r/Utils/GatewayProtocol.cpp)。没有向打印机发指令。
 
+## 无需构建的巡检（2026-12-23）
+
+从本目录运行 `bash check.sh flash "$FF/bin"`，需保留原厂相邻 resources/data/FLASHNETWORK9.DAT。输出 initialized=true 才算 SDK 初始化成功。快造可直接 `bash check.sh snap-image /绝对路径/Snapmaker.AppImage`（只使用可信官方文件；依赖 squashfs-tools，读取偏移时在宿主运行 AppImage runtime）。临时提取 CLI 和 web/flutter_web，结束后清理。只提取 CLI 的实测结果为健康检查失败。healthy=true 不代表已经登录。C++ 初始化示例保留用于交叉验证。
+
 ## 验收进度
 - [x] 两个外部组件的离线启动与检查；不打包厂商库、DAT、账号或设备数据。
 - [ ] 确认第三方接入及再分发条款。源码许可不等于二进制或服务授权。

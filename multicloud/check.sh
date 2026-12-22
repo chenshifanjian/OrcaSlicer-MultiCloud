@@ -1,13 +1,29 @@
 #!/bin/bash
 # SPDX-License-Identifier: AGPL-3.0-only
-set -eu
+set -euo pipefail
+[[ $# == 2 ]] || exit 2
+mode=$1
+vendor=$(realpath -e -- "$2")
 cd "$(dirname "$0")"
-case "$1" in
- flash) test -f "$2/libFlashNetwork.so" ;;
- snap) test -x "$2/snapmaker_control_linux_x64" ;;
+extra=()
+case $mode in
+ flash)
+    test -f "$vendor/libFlashNetwork.so"
+    extra=(--ro-bind "$vendor/../resources/data/FLASHNETWORK9.DAT" /settings.dat) ;;
+ snap-image)
+    # Only run this on a trusted, official AppImage.
+    tmp=$(mktemp -d "${TMPDIR:-$HOME/.cache}/orca-sm.XXXXXXXX")
+    trap 'rm -rf -- "$tmp"' EXIT
+    offset=$(timeout 5 "$vendor" --appimage-offset)
+    [[ $offset =~ ^[0-9]+$ ]] || exit 2
+    timeout 45 unsquashfs -no-progress -q -offset "$offset" -d "$tmp/root" "$vendor" resources/snapmaker_control_linux_x64 resources/web/flutter_web
+    vendor="$tmp/root/resources"
+    mode=snap ;;
+ snap) test -x "$vendor/snapmaker_control_linux_x64" ;;
  *) exit 2 ;;
 esac
-exec timeout 30 bwrap --die-with-parent --unshare-all --new-session --clearenv \
+timeout 30 bwrap --die-with-parent --unshare-all --new-session --clearenv \
  --ro-bind /usr /usr --symlink usr/lib /lib64 --symlink usr/lib /lib --symlink usr/bin /bin \
  --dev /dev --proc /proc --tmpfs /home --tmpfs /tmp --setenv HOME /home --setenv PATH /usr/bin \
- --ro-bind "$PWD" /app --ro-bind "$2" /vendor --chdir /home /usr/bin/python3 -IB /app/probe.py "$1"
+ --ro-bind "$PWD/probe.py" /app/probe.py --ro-bind "$PWD/exports.txt" /app/exports.txt \
+ --ro-bind "$vendor" /vendor "${extra[@]}" --chdir /home /usr/bin/python3 -IB /app/probe.py "$mode"
