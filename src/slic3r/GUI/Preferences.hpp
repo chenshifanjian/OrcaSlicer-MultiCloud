@@ -92,6 +92,8 @@ public:
     ::CheckBox * m_dark_mode_ckeckbox        = {nullptr};
     ::CheckBox * m_sync_user_preset_checkbox = {nullptr};
     ::CheckBox * m_bambu_cloud_checkbox      = {nullptr};
+    ::CheckBox * m_flashforge_cloud_checkbox = nullptr;
+    ::CheckBox * m_snapmaker_cloud_checkbox = nullptr;
     ::Label *    m_mcp_intro                 = {nullptr};
     ::Label *    m_mcp_status_dot            = {nullptr};
     ::Label *    m_mcp_status                = {nullptr};
@@ -138,7 +140,7 @@ public:
     wxBoxSizer *create_item_decimal_input(wxString title, wxString title2, wxString tooltip, std::string param, double min, double max, int decimals, const wxString wiki_url = "");
     wxBoxSizer *create_item_backup(wxString title, wxString tooltip);
     wxBoxSizer *create_item_auto_reslice(wxString title, wxString checkbox_tooltip, wxString delay_tooltip);
-    wxBoxSizer *create_item_bambu_cloud(wxString title, wxString tooltip);
+    wxBoxSizer *create_item_cloud_provider(wxString title, wxString tooltip, const std::string &provider, ::CheckBox *&slot);
     wxBoxSizer *create_item_mcp_server(wxString title, wxString tooltip);
     wxBoxSizer *create_item_mcp_port(wxString title, wxString tooltip);
     wxBoxSizer *create_item_mcp_address(wxString title, wxString tooltip);

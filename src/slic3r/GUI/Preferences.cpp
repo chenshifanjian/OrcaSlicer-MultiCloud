@@ -1207,7 +1207,8 @@ wxBoxSizer *PreferencesDialog::create_item_checkbox(wxString title, wxString too
         else if (param == "stealth_mode") {
             bool enabled = app_config->get_stealth_mode();
             if (m_sync_user_preset_checkbox) m_sync_user_preset_checkbox->Enable(!enabled);
-            if (m_bambu_cloud_checkbox)      m_bambu_cloud_checkbox->Enable(!enabled);
+            for (auto *box : {m_bambu_cloud_checkbox, m_flashforge_cloud_checkbox, m_snapmaker_cloud_checkbox})
+                if (box) box->Enable(!enabled);
         }
         else if (param == "preview_dim_previous_layers") {
             if (m_dim_previous_layers_brightness_input)
@@ -1686,21 +1687,22 @@ wxBoxSizer *PreferencesDialog::create_item_mcp_python(wxString title, wxString t
     return m_sizer;
 }
 
-wxBoxSizer *PreferencesDialog::create_item_bambu_cloud(wxString title, wxString tooltip)
+wxBoxSizer *PreferencesDialog::create_item_cloud_provider(wxString title, wxString tooltip, const std::string &provider, ::CheckBox *&slot)
 {
     wxBoxSizer *m_sizer = create_item_label(title, tooltip);
 
     auto cb = new ::CheckBox(m_parent);
-    m_bambu_cloud_checkbox = cb;
-    cb->SetValue(app_config->has_cloud_provider(BBL_CLOUD_PROVIDER));
+    slot = cb;
+    cb->SetValue(app_config->has_cloud_provider(provider));
+    cb->Enable(!app_config->get_stealth_mode());
     cb->SetToolTip(tooltip);
 
-    cb->Bind(wxEVT_TOGGLEBUTTON, [this, cb](wxCommandEvent &e) {
+    cb->Bind(wxEVT_TOGGLEBUTTON, [this, cb, provider](wxCommandEvent &e) {
         e.Skip(); // let CheckBox::update() refresh the bitmap
         if (cb->GetValue()) {
-            app_config->add_cloud_provider(BBL_CLOUD_PROVIDER);
+            app_config->add_cloud_provider(provider);
         } else {
-            app_config->remove_cloud_provider(BBL_CLOUD_PROVIDER);
+            app_config->remove_cloud_provider(provider);
         }
         app_config->save();
 
@@ -2443,9 +2445,14 @@ void PreferencesDialog::add_rows_after(wxFlexGridSizer* g_sizer, const Ops::Pref
         //// ONLINE > Cloud Providers
         g_sizer->Add(create_item_title(_L("Cloud Providers")), 1, wxEXPAND);
 
-        auto item_bambu_cloud     = create_item_bambu_cloud(_L("Enable Bambu Cloud"),
-            _L("Allow logging into Bambu Cloud alongside Orca Cloud. When enabled, a Bambu login section appears on the homepage."));
-        g_sizer->Add(item_bambu_cloud);
+        g_sizer->Add(create_item_cloud_provider(_L("Enable Bambu Cloud"),
+            _L("Allow logging into Bambu Cloud alongside Orca Cloud. When enabled, a Bambu login section appears on the homepage."),
+            BBL_CLOUD_PROVIDER, m_bambu_cloud_checkbox));
+        const wxString note = _L("Saves this provider preference only. Cloud login and transfers are not yet available.");
+        g_sizer->Add(create_item_cloud_provider(_L("Enable Flashforge Cloud"), note,
+            FLASHFORGE_CLOUD_PROVIDER, m_flashforge_cloud_checkbox));
+        g_sizer->Add(create_item_cloud_provider(_L("Enable Snapmaker Cloud"), note,
+            SNAPMAKER_CLOUD_PROVIDER, m_snapmaker_cloud_checkbox));
     } else if (p.key == "sync_user_preset") {
         if (app_config->get_stealth_mode()) {
             if (m_bambu_cloud_checkbox)      m_bambu_cloud_checkbox->Enable(false);

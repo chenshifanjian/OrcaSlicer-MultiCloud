@@ -23,9 +23,11 @@ bash check.sh snap "$SM/resources"
 
 `python preflight.py "闪铸安装根目录" "快造安装根目录"`（Windows 可用 `py -3` 替换 `python`，Linux 使用解包目录）。仅检查原厂 SDK、配置和 Gateway、网页入口文件是否存在且非空，不读账号，不证明云可用。退出码 0 表示文件齐全，1 表示缺件。Windows 路径按官方源码推定，待原生实测。
 
-## Linux P0 首页预览
+## 品牌云设置与中文启动
 
-在独立的 OrcaSlicer 2.6-dev (290f2d75) 安装副本中，覆盖 resources/web/homepage/index.html，复制 multicloud 到副本根目录，运行 `/usr/bin/python3 -IB multicloud/launch.py`。仅供本机测试，勿直接执行共享目录下未审核的脚本。启动器向首页写入两项隔离自检的版本和结果，使用独立 --datadir，不启动其他切片器；需要前述原厂组件和本机约定的安装路径。未编译新内核、未实现两个新增品牌的云登录。verify_home.py 用离线 Chromium 调用侧栏显示函数检查渲染，不代表原生 WebView 验收。
+正常启动不运行组件探针、不展示样机卡片。Linux 预览版用独立安装副本的 multicloud/launch.py 和 --datadir，首次使用简体中文。已有语言偏好与隐身设置不覆盖。预检工具仅供手动诊断。
+
+原生构建在偏好设置 → 在线 → 云服务提供商下，使用 orca、bbl、flashforge、snapmaker 独立保存选择。隐身模式下禁用云开关。闪铸和快造尚无云登录及传输实现，保存开关不等于已联网；不按机型筛选。原版二进制不会显示新增原生设置，需从分支编译。
 
 ## 验收进度
 - [x] 两个外部组件的离线启动与检查；不打包厂商库、DAT、账号或设备数据。
